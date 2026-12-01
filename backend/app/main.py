@@ -111,16 +111,13 @@ app = FastAPI(
 def build_cors_config(app_settings: Settings) -> tuple[list[str], str | None]:
     """Return the exact CORS allowlist used by the application.
 
-    Local/test environments may reflect any origin. Production must use an
-    explicit allowlist (plus an optional operator-provided regex) and must
-    never combine "*" with credentials.
+    Every environment uses an explicit allowlist. A regex is accepted only
+    when explicitly configured by the operator.
     """
-    if app_settings.APP_ENV != "production" or "*" in app_settings.cors_origins:
-        return [], r".*"
     return app_settings.cors_origins, app_settings.CORS_ALLOWED_ORIGIN_REGEX.strip() or None
 
 
-allowed_hosts = ["*"] if settings.APP_ENV != "production" or "*" in settings.trusted_hosts else settings.trusted_hosts
+allowed_hosts = settings.trusted_hosts
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts)
 
 # Add CORS last so it is the outermost middleware and can attach headers to
