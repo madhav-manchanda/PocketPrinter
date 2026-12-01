@@ -113,7 +113,7 @@ def download_document(
         path,
         media_type=document.media_type,
         filename=document.original_filename,
-        headers={"X-Content-SHA256": document.sha256},
+        headers={"X-Content-SHA256": document.sha256, "X-Content-Type-Options": "nosniff"},
     )
 
 

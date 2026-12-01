@@ -66,6 +66,7 @@ class DocumentStorage:
         digest = hashlib.sha256()
         total = 0
         header = bytearray()
+        text_bytes = bytearray()
         try:
             async with aiofiles.open(temp_path, "xb") as output:
                 while chunk := await upload.read(settings.UPLOAD_CHUNK_SIZE):
@@ -74,12 +75,29 @@ class DocumentStorage:
                         raise HTTPException(status_code=413, detail="Upload exceeds configured maximum size")
                     if len(header) < 32:
                         header.extend(chunk[: 32 - len(header)])
+                    if extension in {"txt", "csv", "rtf"}:
+                        text_bytes.extend(chunk)
                     digest.update(chunk)
                     await output.write(chunk)
                 await output.flush()
             if total == 0:
                 raise HTTPException(status_code=400, detail="Uploaded document is empty")
             self._validate_signature(extension, bytes(header))
+            if extension in {"txt", "csv"}:
+                try:
+                    text_bytes.decode("utf-8-sig")
+                except UnicodeDecodeError as exc:
+                    raise HTTPException(status_code=400, detail="Text upload must be valid UTF-8") from exc
+            media_types = {
+                "pdf": "application/pdf", "png": "image/png",
+                "jpg": "image/jpeg", "jpeg": "image/jpeg", "bmp": "image/bmp",
+                "webp": "image/webp", "tif": "image/tiff", "tiff": "image/tiff",
+                "txt": "text/plain; charset=utf-8", "csv": "text/csv; charset=utf-8",
+                "rtf": "application/rtf",
+                "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                "pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+            }
             os.replace(temp_path, final_path)
         except Exception:
             temp_path.unlink(missing_ok=True)
@@ -91,7 +109,7 @@ class DocumentStorage:
             size_bytes=total,
             sha256=digest.hexdigest(),
             extension=extension,
-            media_type=upload.content_type or "application/octet-stream",
+            media_type=media_types[extension],
             original_filename=filename,
         )
 

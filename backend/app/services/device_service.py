@@ -39,8 +39,10 @@ def pair_or_register_device(
     if device:
         if device.is_revoked or device.is_disabled or device.status in {"REVOKED", "DISABLED"}:
             raise HTTPException(status_code=403, detail="Device is revoked or disabled")
-        # Mobile app is the authority for the printer password; sync the backend hash to match it
-        device.password_hash = get_password_hash(device_password)
+        # Re-registration must prove possession of the existing printer password.
+        # Never replace the stored password merely because the caller knows the device ID.
+        if not device.password_hash or not verify_password(device_password, device.password_hash):
+            raise HTTPException(status_code=401, detail="Invalid printer password")
     else:
         device = Device(
             id=device_id,
