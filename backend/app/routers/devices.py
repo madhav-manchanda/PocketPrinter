@@ -24,7 +24,7 @@ router = APIRouter(prefix="/api/devices", tags=["Devices"])
 class PairDeviceRequest(BaseModel):
     deviceId: str = Field(min_length=4, max_length=128)
     deviceName: str = Field(default="PocketPrint Node", max_length=200)
-    devicePassword: str = Field(min_length=4, max_length=256)
+    devicePassword: str = Field(min_length=6, max_length=256)
     printerModel: str = Field(default="HP Ink Tank 310 series", max_length=200)
     vidPid: str = Field(default="03F0:1053", max_length=32)
     appVersion: str = Field(default="1.0.0", max_length=64)
