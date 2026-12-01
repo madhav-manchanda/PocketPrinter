@@ -22,7 +22,6 @@ class Settings(BaseSettings):
     APP_ENV: Literal["development", "test", "production"] = "development"
     API_PREFIX: str = "/api"
     SECRET_KEY: str = Field(
-        default="development-only-secret-change-me",
         validation_alias=AliasChoices("POCKETPRINT_SECRET", "SECRET_KEY"),
     )
     ALGORITHM: str = "HS256"
